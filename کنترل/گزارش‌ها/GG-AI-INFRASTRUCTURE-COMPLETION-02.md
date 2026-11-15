@@ -262,3 +262,63 @@ Scopeهای واقعی توکن `repo`, `read:org`, `gist`, `admin:public_key` �
 - بنابراین مرحله دوم به‌صورت خودکار «قابل عبور» اعلام نمی‌شود؛ عبور با نقص یا رفع نقص Qoder نیازمند تصمیم مدیر پروژه است. مرحله سوم آغاز نشد.
 
 **بدون تغییر:** طرح جاری، بخش جاری، کار جاری و نقطه فعلی تغییر نکردند؛ مهاجرت/چرخش OmniRoute، فعال‌سازی ClickUp/Scite، ارتقای Chromium، اسکن Home، PR/merge، بازنویسی تاریخچه و تغییر denyهای OpenCode انجام نشد؛ مقدار هیچ توکن یا اعتبارنامه‌ای در گزارش درج نشد.
+
+---
+
+## ۱۶. رفع ناسازگاری Qoder با خروجی `get_file_contents` — 2026-11-15
+
+**محرک:** دستور مدیر پروژه برای ادامه مأموریت با مبنا قرار دادن بخش ۱۵؛ تنها نقص اجرایی باز در این مرحله، خطای `-32602: Structured content does not match the tool's output schema: data must have required property 'result'` در `get_file_contents` مسیر Qoder بود.
+
+**قیدهای صریح مدیر (رعایت شد):** اعتبارسنجی خروجی تضعیف نشد · سرور اصلی و wrapper مشترک بدون دلیل تغییر نکردند · `--read-only` در تمام مسیرها حفظ شد · scopeهای توکن مجدداً بررسی نشد (اعتبارنامه تغییر نکرده بود)، هیچ توکن جدیدی ساخته نشد و scopeها بدون تصمیم مدیر تغییر نکرد · هیچ ادعای موفقیت بدون آزمون واقعی · هیچ مرحله‌ای خودسرانه «قابل عبور» اعلام نشد · مرحله سوم آغاز نشد.
+
+### ریشهٔ دقیق (تکمیل ریشه‌یابی بخش ۱۵)
+
+ریشه‌یابی بخش ۱۵ («ناسازگاری کلاینت Qoder با شکل پاسخ») درست اما ناقص بود؛ متغیر پنهان، **مذاکرهٔ دورهٔ پروتکل** است:
+
+- میزبان MCP در Qoder پیش از `initialize` یک پروب `server/discover` با `protocolVersion=2026-07-28` می‌فرستد. سرور GitHub MCP 2.1.0 این پروب را می‌پذیرد و در **دورهٔ modern** برای `get_file_contents` یک `outputSchema` با **ریشهٔ غیر-object** اعلام می‌کند: `oneOf: [{type:null}, {type:array, items:entry}, {type:object, properties:{content:{type:array}}, required:[content], additionalProperties:false}]`.
+- Qoder ابزارها را به workerِ CLI خود (دورهٔ ۲۰۲۵-۱۱-۲۵) تصویر می‌کند و برای schemaهای با ریشهٔ غیر-object، پوشش legacyِ **SEP-2106** را می‌افزاید: `{type:object, properties:{result:<schema طبیعی>}, required:['result']}`. اما تصویرِ نتیجه با تصویرِ schema هم‌خوان نیست؛ بنابراین اعتبارسنجی ajv در کلاینت خطای `-32602 … required property 'result'` می‌دهد.
+- در مسیر **legacyِ `initialize`** (که OpenCode می‌رود) همان سرور **هیچ `outputSchema` اعلام نمی‌کند** و پاسخ content-only را بدون اعتبارسنجی structured می‌پذیرد؛ به همین دلیل OpenCode سالم بود.
+- شواهد: ترافیک زندهٔ router↔adapter (پروب discover → پاسخ modern سرور با oneOf)، استخراج `wrapOutputSchemaForLegacy` و `classifyRpcError` از app.asar، و پروب خام wrapper.
+
+### راه‌حل: آداپتر فقط-خواندنیِ مخصوص مسیر Qoder
+
+فایل `~/.local/bin/github-mcp-readonly-qoder` (۸۸۴۱ بایت، مجوز ۷۵۵) **فقط در مسیر Qoder** قرار می‌گیرد و wrapper مشترکِ دست‌نخورده را spawn می‌کند:
+
+1. `server/discover` را **محلاً** با `-32601 Method not found` پاسخ می‌دهد (هرگز به سرور نمی‌فرستد). طبق رفتار مستند SDK (`classifyRpcError` → verdict `legacy`)، میزبان به `initialize` legacy بازمی‌گردد؛ مذاکرهٔ زنده `2025-11-25` با serverInfo `github-mcp-server 2.1.0` تأیید شد. در این دوره سرور schema-less است.
+2. در `tools/list` فقط برای `get_file_contents` یک `outputSchema` با **ریشهٔ object** می‌افزاید (خواص: `type` enum[file,directory]، `sha`، `uri`، `mimeType`، `content`، `encoding`، `entries`؛ `required:['type']`؛ `additionalProperties:false`). ریشهٔ object یعنی پوشش SEP-2106 فعال نمی‌شود.
+3. در `tools/call` موفقِ `get_file_contents`، یک `structuredContent` **صادقانه** می‌سازد که آینهٔ content خود سرور است (file → متن/SHA/uri/mimeType/encoding؛ directory → entries). اگر بازنمایی صادقانه ممکن نباشد، چیزی تزریق نمی‌کند.
+4. سایر پیام‌های JSON-RPC **بایت‌به‌بایت** عبور می‌کنند؛ هیچ ابزاری افزوده/حذف/بازنامی نمی‌شود؛ مسیر خطا (`isError`) و همهٔ ابزارهای دیگر دست‌نخورده‌اند. **اعتبارسنجی خاموش یا تضعیف نشده**؛ schema و structuredContent هر دو واقعی و منطبق‌اند.
+
+پیکربندی: `~/.qoder/settings.json` → `mcpServers.github-readonly.command` به آداپتر تغییر کرد (پشتیبان `settings.json.bak-2026-11-15-qoder-adapter`، مجوز ۶۰۰). پیکربندی OpenCode (`github` → wrapper مشترک) و wrapper مشترک (`md5 5afc307d1e14d84733c25516388c0bd9`، ۲۰۹ بایت، `--read-only`) **دست‌نخورده** تأیید شدند. ثبت ترافیک آداپتر **opt-in** است (پیش‌فرض خاموش؛ فقط با `GG_MCP_ADAPTER_DEBUG`).
+
+### جدول آزمون‌های واقعی (همه با فراخوانی واقعی)
+
+| آزمون | نتیجه | شاهد |
+|---|---|---|
+| مجموعهٔ مستقل آداپتر نهایی (`test_adapter.py adapter`) | **قبول ۲۰/۲۰** | discover→-32601 · initialize · ۲۷ ابزار · نبود ابزار نوشتنی · outputSchema ریشه‌object · file/dir structuredContent منطبق با schema · حفظ content · مسیر خطا بدون تزریق · regression موفق |
+| مجموعهٔ مستقل مسیر plain (wrapper مشترک) | **۱۰/۱۵ (مبنای مورد انتظار)** | ۵ شکاف قراردادی دقیقاً همان قابلیت‌هایی است که آداپتر می‌افزاید (discover رد نمی‌شود، schema اعلام نمی‌شود، structuredContent ندارد)؛ ابزارهای regression سالم |
+| regression بین دو مسیر | **قبول** | `regression-plain.json` == `regression-adapter.json` (بایت‌به‌بایت یکسان) |
+| مذاکرهٔ زندهٔ router | **قبول** | پس از رد discover، `initialize` با `2025-11-25` · serverInfo github-mcp-server 2.1.0 · ۲۷ ابزار شامل `ui_get` · outputSchema ریشه‌object |
+| پذیرش نشست تازهٔ Qoder (نهایی، `34f9793d`) | **قبول ۶/۶** | get_me=hldvd · list_branches main=`e5709f7…` · get_commit=`b02902b…` · **get_file_contents بدون `-32602`** با structuredContent.sha=`a8dcdb0c…` · مطابقت محتوا · ۲۶ ابزار فقط‌خواندنی |
+| مطابقت رمزنگاری‌شدهٔ محتوا (مستقل) | **قبول** | `git hash-object` فایل دریافتی = `a8dcdb0cd115672bee53f78828e41f5c86a5ff8f` = `git rev-parse b02902b…:AGENTS.md` · diff با `git show` خالی (exit=0) · ۹۱۶۹ بایت |
+| آزمون زندهٔ OpenCode (`opencode run --agent plan`) | **قبول** | get_me login=`hldvd` · get_file_contents blob SHA=`a8dcdb0c…` · خط اول `# AGENTS.md — G&G^SMART` |
+| فهرست ابزارها در هر دو محیط | **قبول** | Qoder ۲۶ ابزار (`ui_get` فیلتر شده) · OpenCode/خام ۲۷ شامل `ui_get` · هیچ ابزار create/update/delete/merge/push/write/edit در هیچ‌کدام |
+| حفظ `--read-only` و denyها | **قبول** | wrapper مشترک `--read-only` · denyهای `git commit *`/`git push *` (و معادل shell) در OpenCode دست‌نخورده |
+
+### مشاهدات باقی‌مانده (غیرمسدودکننده، شفاف)
+
+- **کشِ worker در نشست‌های قدیمی:** workerِ CLI در Qoder schema را در آغاز هر نشست cache می‌کند. نشست *قدیمی* (همین نشست مجری) پس از بازراه‌اندازی سرور وسط نشست، خطای کش را نشان داد: پیش‌تر schema خروجی `get_file_contents`، و پس از restart اعتبارسنجی ورودی `list_branches` (`params must have required property 'owner'` با وجود ارسال owner). این خطا **سمت کلاینت و پیش از رسیدن به آداپتر** رخ می‌دهد؛ آداپتر ورودی را بایت‌به‌بایت عبور می‌دهد و مجموعهٔ مستقل و هر دو نشست تازه `list_branches` را با همان آرگومان‌ها قبول کرده‌اند. **نشست تازه مرجع معتبر است**؛ این پدیده با تضعیف اعتبارسنجی «رفع» نشد.
+- **artifact نمایش نیم‌فاصله:** در بلوک متنیِ resource، نیم‌فاصله‌ها (U+200C) حذف‌شده *نمایش* داده می‌شوند (مثلاً «جهتگیری»)؛ اما `structuredContent.content` نیم‌فاصله‌ها را کامل دارد و بایت‌به‌بایت با Git منطبق است (hash تأیید شد). این artifact لایهٔ نمایش است، نه نقص آداپتر.
+- **artifact نوشتن فایل موقت در آزمون:** ابزار Write در نوشتن نخست، newline پایانی payload را حذف کرد (۹۱۶۸ بایت، hash موقت `818111a1…`)؛ با افزودن یک newline، diff صفر و hash دقیقاً برابر blob گیت شد. payload دریافتی از ابتدا newline پایانی داشت؛ این خطای نوشتنِ فایل موقت توسط مجری آزمون بود، نه نقص آداپتر.
+
+### وضعیت امنیتی
+
+scopeهای واقعی توکن (`repo`, `read:org`, `gist`, `admin:public_key`) **بدون تغییر** ماندند؛ هیچ توکن جدیدی ساخته نشد و هیچ چرخشی انجام نشد. `--read-only` فقط سطح ابزارهای MCP را می‌بندد و اختیار ذاتی توکن یا مسیر مستقل SSH را کاهش نمی‌دهد (ریسک پذیرفته‌شدهٔ ثبت‌شده در بخش ۱۵). مقدار هیچ توکن یا اعتبارنامه‌ای در این گزارش درج نشد. مهاجرت/چرخش OmniRoute، فعال‌سازی ClickUp/Scite، ارتقای Chromium و اسکن Home همچنان **تعویق‌افتاده/پذیرفته‌شده** باقی ماندند.
+
+### نتیجه پذیرش و Quality Gate
+
+- نقص فنی `get_file_contents` در Qoder **با شواهد واقعی رفع شد**: پذیرش نشست تازه ۶/۶، مطابقت رمزنگاری‌شدهٔ محتوا با همان commit، و سالم‌ماندن مسیر OpenCode.
+- **دروازه کیفیت فاز دو خودسرانه «قابل عبور» اعلام نمی‌شود.** رفع این نقص، تصمیم مدیر دربارهٔ عبور (یا عبور با نقص و ثبت ریسک‌های پذیرفته‌شده) را جایگزین نمی‌کند؛ سایر موارد تعویق‌افتاده/پذیرفته‌شده نیز باقی‌اند. وضعیت دروازه تا تصمیم مدیر **نیازمند تکمیل** ثبت می‌شود.
+- **مرحله سوم آغاز نشد.**
+
+**بدون تغییر:** طرح جاری، بخش جاری، کار جاری و نقطه فعلی تغییر نکردند؛ سرور اصلی و wrapper مشترک تغییر نکردند؛ مهاجرت/چرخش OmniRoute، فعال‌سازی ClickUp/Scite، ارتقای Chromium، اسکن Home، PR/merge، بازنویسی تاریخچه و تغییر denyهای OpenCode انجام نشد؛ مقدار هیچ توکن یا اعتبارنامه‌ای در گزارش درج نشد.
