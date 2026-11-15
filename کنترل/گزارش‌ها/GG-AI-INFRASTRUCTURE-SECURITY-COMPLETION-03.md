@@ -222,7 +222,6 @@ tags: [report, infrastructure, ai, security, quality-gate]
 ---
 
 
-
 ## ۱۱. اجرای دوم مأموریت (۲۰۲۶-۱۱-۱۵): اصلاحات امنیتی + تکمیل اسکن + صحت‌سنجی مستقل OmniRoute
 
 **مجری:** Qoder · **محرک:** مجوز صریح مدیر برای ادامهٔ همان مأموریت با سه هدف: اصلاح موارد امنیتی شناسایی‌شده، تکمیل اسکن اعتبارنامه‌ها در Home، و بررسی مستقل وضعیت نهایی OmniRoute.
@@ -397,3 +396,33 @@ tags: [report, infrastructure, ai, security, quality-gate]
 1. **بسته‌شده:** آزمون زندهٔ Obsidian (بخش ۱۳.۱).
 2. **باز و پذیرفته‌شده (بدون حذف):** عمومی‌بودن blob تاریخی کلید قدیمی باطل‌شدهٔ Obsidian (`f16e2d3e7ab5…`) در تاریخچهٔ مخزن رسمی عمومی GitHub؛ بدون احراز هویت قابل بازیابی؛ بی‌اثر شده اما حذفش تصمیم جداگانهٔ مدیر است.
 3. دست‌نخورده و در انتظار تصمیم: Kimi · Z.ai/OpenRouter · `bash_history` · اسکن تکمیلی Home.
+
+---
+
+### ۱۳.۴ تفکیک وضعیت شواهد آزمون‌های Obsidian
+
+| آزمون | وضعیت | شاهد / محدودیت |
+|---|---|---|
+| پذیرش کلید جدید — زنده | انجام شد (گزارش مدیر) | اظهار مدیر: HTTP 200 · `status=ok` · Obsidian 1.14.4 · `cli-rest-mcp` 2.0.0 · `127.0.0.1:27124`؛ **مدرک مستقل قابل بازتولید در مخزن موجود نیست** |
+| رد کلید قدیمی — زنده | **انجام نشد** | بخش ۱۲.۳؛ برای این آزمون هیچ PASS ثبت نمی‌شود |
+| پذیرش کلید جدید — آفلاین | گزارش‌شده توسط مجری | منطق عین تابع `Sg`؛ **مدرک مستقل بازتولیدپذیر در مخزن نیست** |
+| رد کلید قدیمی — آفلاین | گزارش‌شده توسط مجری | همان محدودیت؛ در ممیزی مستقل تأییدنشده است |
+
+**قاعدهٔ ثبت:** وضعیت `PASS` چرخش کلید Obsidian بر «پذیرش کلید جدید» و مجوز ثبت‌شدهٔ مدیر تکیه دارد، نه بر آزمون زندهٔ رد کلید قدیمی و نه بر مدرک مستقل آفلاین.
+
+---
+
+## پیوست الف — فهرست کامل ۸ نسخهٔ service.json (همگی 600)
+
+1. `~/.config/opencode/service.json`
+2. `~/.local/state/opencode/service.json`
+3. `~/.config/opencode.backup-2026-10-22/service.json`
+4. `~/fcc-opencode-full-backup-20261023-110829/opencode/service.json`
+5. `~/opencode-fcc-removal-backup-20261023-164042/files/.config/opencode/service.json`
+6. `~/Backups/opencode-zai-working-20261024-074129/.config/opencode/service.json`
+7. `~/Backups/opencode-zai-working-20261024-074129/.local/state/opencode/service.json`
+8. `~/Backups/fcc-opencode-full-backup-20261024-093000/opencode/service.json`
+
+## پیوست ب — شواهد خام
+
+گزارش‌های ماسک‌شدهٔ gitleaks (همگی 600) در `/tmp/gg-security-03/`: `findings-main.json` (۵۳۳) · `findings-rest-*.json` (۳۹ فایل، ۲۵۶) · `findings-git-*.json` (۹ مخزن، ۸۸) · `findings-ff-mozilla.json` (۱۹۴) · `findings-ff-tor.json` (۳۳۳) · `findings-ff-ffrestore.json` (۱۲۸) · `consolidated-with-perms.tsv` (۲۸۲ فایل با مجوز). این مسیر موقت بود؛ به دلیل tmpfs بودن `/tmp` و ری‌بوت ۲۰۲۶-۱۱-۱۵ (بخش ۱۱.۶) پاک شده است. شواهد اجرای دوم: `~/.local/state/gg-security-03-run2/` (مجوز 700).
