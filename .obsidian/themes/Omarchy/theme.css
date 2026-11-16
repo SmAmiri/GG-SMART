@@ -2,55 +2,55 @@
 
 .theme-dark, .theme-light {
   /* Core colors */
-  --background-primary: #121212;
-  --background-primary-alt: #121212;
-  --background-secondary: #121212;
-  --background-secondary-alt: #121212;
-  --text-normal: #bebebe;
+  --background-primary: #142620;
+  --background-primary-alt: #142620;
+  --background-secondary: #142620;
+  --background-secondary-alt: #142620;
+  --text-normal: #dfede5;
 
   /* Selection colors */
-  --text-selection: #2a2a2a;
+  --text-selection: #2b5147;
 
   /* Border color */
-  --background-modifier-border: #333333;
+  --background-modifier-border: #64887b;
 
   /* Semantic heading colors */
-  --text-title-h1: #D35F5F;
-  --text-title-h2: #FFC107;
-  --text-title-h3: #b91c1c;
-  --text-title-h4: #e68e0d;
-  --text-title-h5: #D35F5F;
-  --text-title-h6: #D35F5F;
+  --text-title-h1: #d88d91;
+  --text-title-h2: #8bcbb1;
+  --text-title-h3: #c5cc91;
+  --text-title-h4: #96b7d0;
+  --text-title-h5: #b7a1c8;
+  --text-title-h6: #b7a1c8;
 
   /* Links and accents */
-  --text-link: #e68e0d;
-  --text-accent: #e68e0d;
-  --text-accent-hover: #e68e0d;
-  --interactive-accent: #e68e0d;
-  --interactive-accent-hover: #e68e0d;
+  --text-link: #96b7d0;
+  --text-accent: #8bcbb1;
+  --text-accent-hover: #8bcbb1;
+  --interactive-accent: #8bcbb1;
+  --interactive-accent-hover: #8bcbb1;
 
   /* Muted text */
-  --text-muted: color-mix(in srgb, #bebebe 70%, transparent);
-  --text-faint: color-mix(in srgb, #bebebe 55%, transparent);
+  --text-muted: color-mix(in srgb, #dfede5 70%, transparent);
+  --text-faint: color-mix(in srgb, #dfede5 55%, transparent);
 
   /* Code */
-  --code-normal: #bebebe;
+  --code-normal: #86c7c5;
 
   /* Errors and success */
-  --text-error: #D35F5F;
-  --text-error-hover: #D35F5F;
-  --text-success: #FFC107;
+  --text-error: #d88d91;
+  --text-error-hover: #d88d91;
+  --text-success: #8bcbb1;
 
   /* Tags */
-  --tag-color: #bebebe;
-  --tag-background: #333333;
+  --tag-color: #86c7c5;
+  --tag-background: #64887b;
 
   /* Graph */
-  --graph-line: #333333;
-  --graph-node: #e68e0d;
-  --graph-node-focused: #e68e0d;
-  --graph-node-tag: #bebebe;
-  --graph-node-attachment: #FFC107;
+  --graph-line: #64887b;
+  --graph-node: #8bcbb1;
+  --graph-node-focused: #96b7d0;
+  --graph-node-tag: #86c7c5;
+  --graph-node-attachment: #8bcbb1;
 }
 
 /* Headers */
@@ -63,16 +63,16 @@
 
 /* Code blocks */
 .markdown-rendered code {
-  color: #bebebe;
+  color: #86c7c5;
 }
 
 /* Syntax highlighting */
-.cm-s-obsidian span.cm-keyword { color: #D35F5F; }
-.cm-s-obsidian span.cm-string { color: #FFC107; }
-.cm-s-obsidian span.cm-number { color: #b91c1c; }
-.cm-s-obsidian span.cm-comment { color: #333333; }
-.cm-s-obsidian span.cm-operator { color: #e68e0d; }
-.cm-s-obsidian span.cm-def { color: #e68e0d; }
+.cm-s-obsidian span.cm-keyword { color: #d88d91; }
+.cm-s-obsidian span.cm-string { color: #8bcbb1; }
+.cm-s-obsidian span.cm-number { color: #c5cc91; }
+.cm-s-obsidian span.cm-comment { color: #64887b; }
+.cm-s-obsidian span.cm-operator { color: #96b7d0; }
+.cm-s-obsidian span.cm-def { color: #96b7d0; }
 
 /* Links */
 .markdown-rendered a {
@@ -81,7 +81,7 @@
 
 /* Blockquotes */
 .markdown-rendered blockquote {
-  border-left-color: #e68e0d;
+  border-left-color: #8bcbb1;
 }
 
 /* Active elements */
