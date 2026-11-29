@@ -11,6 +11,10 @@ ConfigLocal.h
 **/data.json
 .obsidian/plugins/**/data.json
 
+# --- تنظیمات شخصی NoSidian (مشابه Obsidian) ---
+.nosidian/
+.nosidian-tmp/
+
 # --- تنظیمات شخصی Obsidian ---
 .obsidian/
 .obsidian/workspace.json
